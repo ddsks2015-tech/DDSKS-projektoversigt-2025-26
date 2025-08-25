@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <title>Månedsoversigt for projekter (online)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --brand-bg:#ffffff; --brand-surface:#f6f7f9; --brand-border:#e5e7eb;
+      --brand-text:#0f172a; --brand-muted:#475569; --brand-accent:#f59e0b; --brand-primary:#1e3a8a;
+      --bar-blue:#1d4ed8; --bar-green:#059669; --bar-amber:#d97706; --bar-purple:#7c3aed;
+      --label-col:320px; --row-h:40px; --subrow-h:34px; --radius-card:16px; --radius-bar:10px;
+      --shadow-card:0 2px 6px rgba(0,0,0,.04);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--brand-bg);color:var(--brand-text);
+      font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{max-width:1200px;margin:28px auto;border:1px solid var(--brand-border);
+      border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow-card);background:#fff}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:14px 16px;border-bottom:1px solid var(--brand-border);background:var(--brand-surface)}
+    .title{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.2px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .btn{appearance:none;border:1px solid var(--brand-border);background:#fff;border-radius:10px;padding:8px 12px;
+      cursor:pointer;font-size:13px;color:var(--brand-text);transition:.15s background-color,.15s transform}
+    .btn:hover{background:#fafafa}.btn:active{transform:translateY(1px)}
+    .btn-accent{border-color:color-mix(in srgb,var(--brand-accent),#000 6%);background:var(--brand-accent);color:#111827}
+    .btn-accent:hover{filter:brightness(1.05)}
+
+    .legend{display:flex;gap:8px;flex-wrap:wrap; align-items:center}
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--brand-border);
+      border-radius:999px; cursor:pointer; user-select:none; font-size:12px; background:#fff}
+    .chip .sw{width:12px;height:12px;border-radius:3px}
+    .chip[data-active="false"]{opacity:.45}
+
+    .gridHeader{position:sticky;top:0;z-index:5;display:grid;align-items:center;
+      border-bottom:1px solid var(--brand-border);background:rgba(255,255,255,.9);backdrop-filter:blur(4px)}
+    .headLabel{padding:10px 12px;font-weight:700;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .headChip{font-size:11px;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--brand-primary),#ffffff 85%);color:var(--brand-primary)}
+    .monthCell{height:42px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--brand-muted);border-left:1px solid var(--brand-border)}
+
+    .rows{overflow:auto}
+    .row{display:grid;border-bottom:1px solid var(--brand-border)}
+    .nameCell{padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer}
+    .caret{width:16px;height:16px;display:inline-block;color:var(--brand-muted)}
+    .caret::before{content:"▶";font-size:12px;display:inline-block;transform:translateY(-1px)}
+    .row.open > .nameCell .caret::before{content:"▼"}
+    .name{font-weight:700;letter-spacing:.2px}
+
+    .timeline{display:grid;height:var(--row-h); grid-column: 2 / -1;}
+    .monthCol{border-left:1px solid var(--brand-border)}
+    .bar{height:calc(100% - 12px);margin:6px 2px;border-radius:var(--radius-bar);position:relative;overflow:hidden}
+    .barLabel{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      padding:0 8px; font-weight:700; font-size:12px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+    .subrows{background:#fbfbfc;display:block;border-top:1px solid #eef2f7}
+    .subrow{display:grid}
+    .subName{padding:6px 12px 4px calc(12px + 16px + 8px);font-size:13px;color:var(--brand-text);display:flex;gap:8px;align-items:center;cursor:pointer}
+    .subCaret{width:14px;height:14px;display:inline-block;color:var(--brand-muted)}
+    .subCaret::before{content:"▶";font-size:11px}
+    .subrow.open .subCaret::before{content:"▼"}
+    .subTimeline{display:grid;height:var(--subrow-h); grid-column: 2 / -1;}
+    .subBar{height:calc(100% - 8px);margin:4px 2px;border-radius:8px;opacity:.95; position:relative; overflow:hidden}
+    .subBarLabel{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      padding:0 8px; font-weight:600; font-size:11px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+    .dates{font-size:11px;color:var(--brand-muted)}
+    .subDesc{display:grid;grid-column:1 / -1;background:#fff;border-top:1px dashed var(--brand-border)}
+    .subDescInner{padding:10px 12px;font-size:13px;color:#111827}
+    .foot{padding:10px 12px;font-size:12px;color:var(--brand-muted);background:var(--brand-surface);border-top:1px solid var(--brand-border)}
+
+    @media print{.toolbar{display:none}.wrap{margin:0;border:none;box-shadow:none}.gridHeader{position:static}.rows{overflow:visible}body{background:#fff}}
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="topbar">
+      <div class="title">Månedsoversigt for projekter</div>
+      <div class="toolbar">
+        <div class="legend" id="legend"></div>
+        <button class="btn" id="btn-share">Kopiér link</button>
+        <button class="btn" id="btn-pdf">Gem som PDF</button>
+        <button class="btn btn-accent" id="btn-png">Gem som PNG</button>
+      </div>
+    </div>
+
+    <div class="gridHeader" id="gridHeader"></div>
+    <div class="rows" id="rows"></div>
+    <div class="foot">Tip: Klik på en projektlinje for at folde underprocesser ud/ind. Klik på en underproces for at se beskrivelsen. Brug farvechipsene til at filtrere projekter.</div>
+  </div>
+
+  <script>
+    /* ===== Standard-datasæt (bruges hvis ?data= ikke er angivet) ===== */
+    const DEFAULT_DATA = {
+      startMonth: "2025-08",
+      endMonth:   "2026-06",
+      projects: [
+        { id:"A", name:"Proces A: Arbejdsmiljø, tillid, trivsel", color:"var(--bar-blue)", start:"2025-08", end:"2026-06",
+          subprojects:[
+            { id:"A1", name:"Ledelsesudvikling", start:"2025-08", end:"2026-06",
+              description:"Forløb for ledelsesudvikling med afsluttende ledelsesevaluering i juni 2026." },
+            { id:"A2", name:"Udarbejdelse af samarbejdsgrundlag", start:"2025-08", end:"2026-06",
+              description:"Udarbejdelse af fælles samarbejdsgrundlag; evalueres med en mini-APV i juni 2026." },
+            { id:"A3", name:"Udarbejdelse af fremtidens underviserrolle", start:"2025-08", end:"2026-06",
+              description:"Analyse og udvikling af fremtidens underviserrolle – med afprøvning i forløbet." },
+            { id:"A4", name:"AT-påbud og aftaleforløb", start:"2025-08", end:"2025-10",
+              description:"Håndtering af Arbejdstilsynets påbud: høje følelsesmæssige krav, krænkende handlinger samt stor arbejdsmængde og tidspres (aug–15. okt 2025)." },
+            { id:"A5", name:"Psykologisk tryghed og kultur", start:"2025-08", end:"2026-06",
+              description:"Indsatser for psykologisk tryghed og rammer for god kultur (afrunding maj–juni 2026)." },
+            { id:"A6", name:"Udvikling af kommunikation", start:"2025-08", end:"2026-06",
+              description:"Evaluering og udvikling af kanaler: Intranet, AMU, SU, Studienævn samt evt. Skoleråd og De Studerendes Råd." },
+            { id:"A7", name:"Struktur og årshjul", start:"2025-08", end:"2026-06",
+              description:"Årshjul for samarbejdsprocesser og forventningsafstemning for administrative arbejdsgange." },
+          ] },
+        { id:"B", name:"Proces B: Målopfyldelse FL-studerende", color:"var(--bar-green)", start:"2025-08", end:"2025-10", subprojects:[] },
+        { id:"C", name:"Proces C: KA-udbud", color:"var(--bar-amber)", start:"2025-08", end:"2026-02",
+          subprojects:[
+            { id:"C1", name:"Omkostningsanalyse", start:"2025-08", end:"2025-12",
+              description:"Kortlægning af omkostninger frem til udgangen af 2025." },
+            { id:"C2", name:"Udvikling af strategi", start:"2025-08", end:"2025-12",
+              description:"Udvikling af strategi for KA-udbud til forelæggelse." },
+            { id:"C3", name:"Forelæggelse i bestyrelsen", start:"2026-02", end:"2026-02",
+              description:"Strategien forelægges bestyrelsen i februar 2026 (milepæl)." }
+          ] },
+        { id:"D", name:"Proces D: Økonomistyring og HR-udvikling", color:"var(--bar-purple)", start:"2025-08", end:"2026-06", subprojects:[] },
+      ]
+    };
+
+    /* ===== Loader: ?data=URL (valgfrit) ===== */
+    async function loadData() {
+      const u = new URL(window.location.href);
+      const dataUrl = u.searchParams.get("data");
+      if (!dataUrl) return DEFAULT_DATA;
+      try {
+        const res = await fetch(dataUrl, {mode:"cors"});
+        if (!res.ok) throw new Error("HTTP "+res.status);
+        const json = await res.json();
+        return json;
+      } catch (e) {
+        console.warn("Kunne ikke hente eksternt datasæt:", e);
+        return DEFAULT_DATA;
+      }
+    }
+
+    /* ===== Utils ===== */
+    const monthNames = ["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Aug","Sep","Okt","Nov","Dec"];
+    function rangeMonths(startYM, endYM){
+      const [sy, sm] = startYM.split("-").map(Number);
+      const [ey, em] = endYM.split("-").map(Number);
+      const out = []; let y = sy, m = sm;
+      while (y < ey || (y === ey && m <= em)) { out.push(`${y}-${String(m).padStart(2,"0")}`); m++; if (m === 13){ m=1; y++; } }
+      return out;
+    }
+    function monthLabel(ym){ const [y,m]=ym.split("-").map(Number); return monthNames[m-1] + " " + y; }
+    function indexes(start, end, months){
+      const s = months.indexOf(start);
+      const e = months.indexOf(end);
+      return [Math.max(0, s), Math.max(0, e)];
+    }
+
+    /* ===== URL state (deep-link) =====
+       Hash-format: #open=A,C&openSubs=A:A1|A:A5&active=A,B,D   */
+    function readHash() {
+      const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const open = new Set((h.get("open")||"").split(",").filter(Boolean));
+      const active = new Set((h.get("active")||"").split(",").filter(Boolean));
+      const openSubs = new Set((h.get("openSubs")||"").split("|").filter(Boolean));
+      return {open, active, openSubs};
+    }
+    function writeHash({open, active, openSubs}) {
+      const h = new URLSearchParams();
+      if (open.size) h.set("open", [...open].join(","));
+      if (active.size) h.set("active", [...active].join(","));
+      if (openSubs.size) h.set("openSubs", [...openSubs].join("|"));
+      const newHash = "#" + h.toString();
+      if (location.hash !== newHash) history.replaceState(null, "", newHash);
+    }
+
+    /* ===== App ===== */
+    (async function init(){
+      const DATA = await loadData();
+      const months = rangeMonths(DATA.startMonth, DATA.endMonth);
+
+      // Header
+      const gridHeader = document.getElementById("gridHeader");
+      gridHeader.style.gridTemplateColumns = `var(--label-col) repeat(${months.length}, minmax(56px, 1fr))`;
+      const headLabel = document.createElement("div");
+      headLabel.className = "headLabel";
+      headLabel.innerHTML = `Projekter <span class="headChip">${monthLabel(months[0])} – ${monthLabel(months[months.length-1])}</span>`;
+      gridHeader.appendChild(headLabel);
+      months.forEach(m => { const c=document.createElement("div"); c.className="monthCell"; c.textContent=monthLabel(m); gridHeader.appendChild(c); });
+
+      const rowsEl = document.getElementById("rows");
+      const legend = document.getElementById("legend");
+
+      // State
+      const hashState = readHash();
+      const openProjects = hashState.open.size ? hashState.open : new Set();
+      const openSubs = hashState.openSubs.size ? hashState.openSubs : new Set();
+      const active = hashState.active.size ? hashState.active : new Set(DATA.projects.map(p=>p.id)); // default: alle aktive
+
+      // Legend (filter)
+      function paintLegend(){
+        legend.innerHTML = "";
+        DATA.projects.forEach(p=>{
+          const chip=document.createElement("div");
+          chip.className="chip";
+          chip.dataset.active = active.has(p.id) ? "true" : "false";
+          const sw=document.createElement("span"); sw.className="sw"; sw.style.background = p.color || "var(--bar-blue)";
+          const tx=document.createElement("span"); tx.textContent = p.name;
+          chip.appendChild(sw); chip.appendChild(tx);
+          chip.addEventListener("click", ()=>{
+            active.has(p.id) ? active.delete(p.id) : active.add(p.id);
+            chip.dataset.active = active.has(p.id) ? "true" : "false";
+            writeHash({open:openProjects, active, openSubs});
+            render();
+          });
+          legend.appendChild(chip);
+        });
+      }
+
+      function render(){
+        rowsEl.innerHTML = "";
+        DATA.projects.forEach((proj) => {
+          if (!active.has(proj.id)) return;
+
+          const row = document.createElement("div");
+          row.className = "row" + (openProjects.has(proj.id) ? " open" : "");
+          row.style.gridTemplateColumns = `var(--label-col) repeat(${months.length}, minmax(56px, 1fr))`;
+
+          // label
+          const nameCell = document.createElement("div");
+          nameCell.className = "nameCell";
+          const caret = document.createElement("span"); caret.className = "caret";
+          const name = document.createElement("span"); name.className = "name"; name.textContent = proj.name;
+          nameCell.appendChild(caret); nameCell.appendChild(name);
+          nameCell.addEventListener("click", () => {
+            openProjects.has(proj.id) ? openProjects.delete(proj.id) : openProjects.add(proj.id);
+            writeHash({open:openProjects, active, openSubs});
+            render();
+          });
+          row.appendChild(nameCell);
+
+          // timeline
+          const timeline = document.createElement("div");
+          timeline.className = "timeline";
+          timeline.style.gridTemplateColumns = `repeat(${months.length}, minmax(56px, 1fr))`;
+          months.forEach(() => { const mc=document.createElement("div"); mc.className="monthCol"; timeline.appendChild(mc); });
+
+          const [sIdx, eIdx] = indexes(proj.start, proj.end, months);
+          const bar = document.createElement("div");
+          bar.className = "bar"; bar.style.background = proj.color || "var(--bar-blue)";
+          bar.style.gridColumn = (sIdx+1) + " / " + (eIdx+2);
+          const barLabel = document.createElement("span"); barLabel.className="barLabel"; barLabel.textContent = proj.name;
+          bar.appendChild(barLabel);
+          timeline.appendChild(bar);
+
+          row.appendChild(timeline);
+          rowsEl.appendChild(row);
+
+          // subrows
+          if (openProjects.has(proj.id) && proj.subprojects && proj.subprojects.length){
+            const subwrap = document.createElement("div"); subwrap.className = "subrows";
+
+            proj.subprojects.forEach(sp => {
+              const key = proj.id + ":" + sp.id;
+
+              const sr = document.createElement("div");
+              sr.className = "subrow" + (openSubs.has(key) ? " open" : "");
+              sr.style.gridTemplateColumns = `var(--label-col) repeat(${months.length}, minmax(56px, 1fr))`;
+
+              const subName = document.createElement("div");
+              subName.className = "subName";
+              const sc = document.createElement("span"); sc.className = "subCaret";
+              const lbl = document.createElement("span"); lbl.textContent = sp.name;
+              const dates = document.createElement("span"); dates.className = "dates"; dates.textContent = `${sp.start} – ${sp.end}`;
+              subName.appendChild(sc); subName.appendChild(lbl); subName.appendChild(dates);
+              subName.addEventListener("click", () => {
+                openSubs.has(key) ? openSubs.delete(key) : openSubs.add(key);
+                writeHash({open:openProjects, active, openSubs});
+                render();
+              });
+              sr.appendChild(subName);
+
+              const subTL = document.createElement("div");
+              subTL.className = "subTimeline";
+              subTL.style.gridTemplateColumns = `repeat(${months.length}, minmax(56px, 1fr))`;
+              months.forEach(() => { const mc=document.createElement("div"); mc.className="monthCol"; subTL.appendChild(mc); });
+              const [ss, ee] = indexes(sp.start, sp.end, months);
+              const sb = document.createElement("div");
+              sb.className = "subBar"; sb.style.background = proj.color || "var(--bar-blue)";
+              sb.style.gridColumn = (ss+1) + " / " + (ee+2);
+              const sbl = document.createElement("span"); sbl.className="subBarLabel"; sbl.textContent = sp.name;
+              sb.appendChild(sbl);
+              subTL.appendChild(sb);
+
+              sr.appendChild(subTL);
+              subwrap.appendChild(sr);
+
+              // Beskrivelse
+              if (openSubs.has(key) && sp.description){
+                const desc = document.createElement("div");
+                desc.className = "subDesc";
+                desc.style.gridTemplateColumns = `var(--label-col) repeat(${months.length}, minmax(56px, 1fr))`;
+                const inner = document.createElement("div");
+                inner.className = "subDescInner";
+                inner.style.gridColumn = "1 / -1";
+                inner.textContent = sp.description;
+                desc.appendChild(inner);
+                subwrap.appendChild(desc);
+              }
+            });
+
+            rowsEl.appendChild(subwrap);
+          }
+        });
+      }
+
+      // Legend + første render
+      paintLegend();
+      render();
+
+      // knapper
+      document.getElementById("btn-pdf").addEventListener("click", () => window.print());
+      document.getElementById("btn-png").addEventListener("click", () => exportPng(DATA, months, active));
+      document.getElementById("btn-share").addEventListener("click", async () => {
+        writeHash({open:openProjects, active, openSubs});
+        try{
+          await navigator.clipboard.writeText(location.href);
+          alert("Link kopieret til udklipsholderen.");
+        }catch{ prompt("Kopiér linket:", location.href); }
+      });
+
+      // reager på manuel hash-ændring (tilbage/forward i browser)
+      window.addEventListener("hashchange", () => {
+        const s = readHash();
+        openProjects.clear(); s.open.forEach(v=>openProjects.add(v));
+        active.clear(); (s.active.size ? s.active : new Set(DATA.projects.map(p=>p.id))).forEach(v=>active.add(v));
+        openSubs.clear(); s.openSubs.forEach(v=>openSubs.add(v));
+        paintLegend(); render();
+      });
+    })();
+
+    /* PNG-eksport (hovedprojekter efter filter) */
+    function exportPng(DATA, months, active){
+      const monthNames = ["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Aug","Sep","Okt","Nov","Dec"];
+      const cols = months.length, rowH = 26, headerH = 48, leftW = 320;
+      const projList = DATA.projects.filter(p=>active.has(p.id));
+      const projCount = projList.length;
+      const W = Math.max(1100, leftW + cols*64);
+      const colW = (W - leftW) / cols;
+      const H = headerH + projCount * rowH + 36;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(W); canvas.height = Math.round(H);
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = "#0f172a"; ctx.font = "700 16px system-ui,-apple-system,Segoe UI,Roboto,Arial";
+      ctx.fillText("Månedsoversigt for projekter", 12, 24);
+
+      ctx.font = "12px system-ui,-apple-system,Segoe UI,Roboto,Arial"; ctx.fillStyle = "#334155";
+      for (let i=0;i<months.length;i++){
+        const [y,mm] = months[i].split("-"); const label = monthNames[Number(mm)-1] + " " + y; const x = leftW + i*colW;
+        ctx.fillText(label, x+4, headerH-14);
+        ctx.strokeStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(x, headerH-6); ctx.lineTo(x, H-10); ctx.stroke();
+      }
+      ctx.strokeStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(leftW, 0); ctx.lineTo(leftW, H-10); ctx.stroke();
+
+      projList.forEach((p, idx) => {
+        const y = headerH + idx*rowH;
+        ctx.strokeStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.font = "700 12px system-ui,-apple-system,Segoe UI,Roboto,Arial";
+        ctx.fillText(p.name, 12, y + rowH*0.65);
+
+        const s = months.indexOf(p.start);
+        const e = months.indexOf(p.end);
+        const span = Math.max(1, e - s + 1);
+        const x = leftW + s*colW + 2; const w = span*colW - 4;
+
+        let colorVar = p.color || "var(--bar-blue)";
+        let color = getComputedStyle(document.documentElement).getPropertyValue(colorVar.replace("var(","").replace(")","")).trim();
+        if (!color) color = "#1d4ed8";
+        ctx.fillStyle = color; roundRect(ctx, x, y + 6, w, rowH - 12, 6, true, false);
+      });
+
+      ctx.strokeStyle = "#e5e7eb"; ctx.beginPath(); ctx.moveTo(0, H-10); ctx.lineTo(W, H-10); ctx.stroke();
+      const a = document.createElement("a"); a.download = "projekt-månedsoversigt.png"; a.href = canvas.toDataURL("image/png"); a.click();
+
+      function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+        if (typeof radius === "number") radius = {tl:radius, tr:radius, br:radius, bl:radius};
+        ctx.beginPath();
+        ctx.moveTo(x + radius.tl, y);
+        ctx.lineTo(x + width - radius.tr, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
+        ctx.lineTo(x + width, y + height - radius.br);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius.br, y + height);
+        ctx.lineTo(x + radius.bl, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
+        ctx.lineTo(x, y + radius.tl);
+        ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+        ctx.closePath(); if (fill) ctx.fill(); if (stroke) ctx.stroke();
+      }
+    }
+  </script>
+</body>
+</html>
